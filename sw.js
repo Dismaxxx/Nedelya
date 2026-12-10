@@ -1,6 +1,6 @@
 // App-shell cache: the app opens even without network.
 // Data itself is cached by the app in localStorage; Supabase requests always go to the network.
-const VERSION = "nedelya-v1";
+const VERSION = "nedelya-v2";
 const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"];
 self.addEventListener("install", e => {

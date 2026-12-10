@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Неделя</title>
+<title>Какой план?!</title>
 <meta name="theme-color" content="#172022">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Неделя">
+<meta name="apple-mobile-web-app-title" content="Какой план?!">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -522,7 +522,7 @@ body.ro .emoji-btn{display:none;}
 
 <div class="gate" id="gate" hidden>
   <form class="gate-card" id="gateForm" novalidate>
-    <h1 class="gate-logo">Неделя</h1>
+    <h1 class="gate-logo">КАКОЙ ПЛАН?!</h1>
     <p class="gate-sub">Общий ежедневник</p>
     <label class="gate-field" hidden><span>Имя</span><input class="inp" id="gateName" maxlength="40" autocomplete="name" placeholder="Как вас показывать в задачах"></label>
     <label class="gate-field"><span>Email</span><input class="inp" id="gateEmail" type="email" autocomplete="email" inputmode="email" required></label>
@@ -1783,7 +1783,7 @@ function makeTable(name){
   }
   function start(){
     if (started) return; started = true;
-    refetch().catch(()=>{});
+    refetch().catch(e=>{ console.warn("[nedelya] load "+name+" failed", e); loadError(name, e); });
     channel = sb.channel("rt-" + name)
       .on("postgres_changes", {event:"*", schema:"public", table:name}, payload=>{
         if (payload.eventType === "DELETE"){ const id = payload.old && payload.old.id; if (id) rows.delete(id); }
@@ -1841,6 +1841,10 @@ const sbDb = {
   }),
   doc: path => { const [c, id] = path.split("/"); return docRef(c, id); }
 };
+function loadError(name, e){
+  const m = (e && e.message) || "нет связи";
+  setNote("Не удалось загрузить "+(name==="tasks"?"задачи":name==="blocks"?"блоки":"данные")+": "+m, true);
+}
 function resyncAll(){ Object.values(tables).forEach(t=>t.refetch().catch(()=>{})); }
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible" && S.mode === "db") resyncAll(); });
 window.addEventListener("online", ()=>{ if (S.mode === "db") resyncAll(); });
@@ -1955,7 +1959,7 @@ async function boot(){
   const settle = ()=>{ if (S.loadedTasks && S.loadedBlocks){ clearTimeout(timer); setNote(S.readOnly ? "Только просмотр" : ""); } };
   db.collection("tasks").onSnapshot(snap=>{
     const m = new Map();
-    snap.docs.forEach(d=>{ if (!d.exists) return; const p = pending.get(d.id); m.set(d.id, normTask(d.id, p ? Object.assign({}, d.data(), p) : d.data())); });
+    snap.docs.forEach(d=>{ if (!d.exists) return; try { const p = pending.get(d.id); m.set(d.id, normTask(d.id, p ? Object.assign({}, d.data(), p) : d.data())); } catch(e){ console.warn("[nedelya] bad task", d.id, e); } });
     // keep a freshly created task visible while its first write is in flight
     if (S.edit && !m.has(S.edit.id) && S.tasks.has(S.edit.id) && !snap.metadata.fromCache && S.edit.fresh) m.set(S.edit.id, S.tasks.get(S.edit.id));
     S.tasks = m;
